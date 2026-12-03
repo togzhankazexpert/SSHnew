@@ -148,6 +148,29 @@ input.mini{font:inherit;font-size:12.5px;color:var(--ink)}
 .blk b{display:block;font-variant-numeric:tabular-nums}
 .blk .rm{color:var(--ink-3)}
 @media (max-width:640px){.tt{grid-template-columns:1fr}}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 16px;overflow-x:auto}
+.tab{padding:10px 16px;border:0;background:none;color:var(--ink-2);font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.att-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:22px}
+.att{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px 16px 14px 18px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--good);border-radius:10px}
+.att.warn{border-left-color:var(--danger)}
+.att:hover{border-color:var(--accent)}
+.att .n{font:600 30px/1.1 'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.att.warn .n{color:var(--danger)}
+.att .t{font-weight:600}
+.att .d{color:var(--ink-3);font-size:12.5px}
+.gap{color:var(--danger);font-weight:600}
+.full{color:var(--ink-2)}
+.mut{color:var(--ink-3)}
+.bar{display:inline-block;width:72px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;margin-right:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c4)}
+.bar.low i{background:var(--danger)}
+.gcell{min-width:92px;text-align:left;display:inline-block}
+.gcell b{font:600 15px/1.2 'Source Serif 4',Georgia,serif}
+.gcell small{display:block;color:var(--ink-3);font-size:11.5px;white-space:nowrap}
+.gb{display:block;height:6px;border-radius:3px;background:var(--c7);overflow:hidden;margin:3px 0}
+.gb i{display:block;height:100%;background:var(--c6)}
 .tip{color:var(--ink-3);font-size:12.5px;margin-top:2px}
 .ov-h{margin:0 0 8px;font:600 17px/1.3 'Source Serif 4',Georgia,serif;color:var(--ink)}
 
@@ -541,7 +564,25 @@ STAFF.forEach(function(s){
 Object.keys(kitCnt).forEach(function(k){var p=k.split('|');IT.push({id:'IT-'+pad(IT.length+1,4),type:p[0],dept:p[1],year:+p[2],block:p[3],qty:kitCnt[k]});});
 IT_TYPES=IT_TYPES.concat(['Monitor','Docking station','Phone & headset','Tablet']);
 
-window.SSH_DATA={ITDEV:ITDEV,SPACE:SPACE,IT:IT,IT_TYPES:IT_TYPES,ITY:ITY,SCHED:SCHED,HIST:HIST,AY:AY,TODAY:TODAY,DEPTS:DEPTS,UNITS:UNITS,RANKS:RANKS,YEARS:YEARS,COURSES:COURSES,QN:QN,STU:STU,STAFF:STAFF,VAC:VAC,FAC:FAC,PUBS:PUBS,TARGET_SF:15};
+/* ---------- Research projects ---------- */
+var PTYPES=['Government grant','International grant','Internal grant','Industry contract','Foundation grant'];
+var PT_W={'Government grant':36,'International grant':20,'Internal grant':28,'Industry contract':8,'Foundation grant':8};
+var PT_AMT={'Government grant':[18,60],'International grant':[25,120],'Internal grant':[2,8],'Industry contract':[5,25],'Foundation grant':[6,30]};
+var PCTX=['national survey','policy evaluation','regional study','comparative dataset','fieldwork programme','digital archive','impact assessment','longitudinal study'];
+var PRATE={Professor:1.5,'Associate Professor':1.1,'Assistant Professor':0.7,'Senior Lecturer':0.2,Lecturer:0.1};
+var PROJ=[],pjn=1;
+FAC.forEach(function(f){
+  var n=poisson(PRATE[f.rank]*(f.type==='Admin-Academic'?0.8:1));
+  for(var k=0;k<n;k++){
+    var tp=wp(PTYPES.map(function(t){return [t,PT_W[t]*((f.rank==='Professor'&&t==='International grant')?1.6:1)];}));
+    var rg=PT_AMT[tp];
+    var y=wp([[2022,10],[2023,14],[2024,18],[2025,22],[2026,16]]),dur=pick([1,2,2,3,3,4]);
+    PROJ.push({id:'PR-'+pad(pjn++,3),fid:f.id,faculty:f.name,dept:f.dept,rank:f.rank,type:tp,amount:+(rg[0]+rnd()*(rg[1]-rg[0])).toFixed(1),
+      year:y,end:y+dur-1,status:(y+dur-1<2026)?'Completed':'Active',title:pick(TOP[f.dept])+': '+pick(PCTX)});
+  }
+});
+
+window.SSH_DATA={PROJ:PROJ,PTYPES:PTYPES,ITDEV:ITDEV,SPACE:SPACE,IT:IT,IT_TYPES:IT_TYPES,ITY:ITY,SCHED:SCHED,HIST:HIST,AY:AY,TODAY:TODAY,DEPTS:DEPTS,UNITS:UNITS,RANKS:RANKS,YEARS:YEARS,COURSES:COURSES,QN:QN,STU:STU,STAFF:STAFF,VAC:VAC,FAC:FAC,PUBS:PUBS,TARGET_SF:15};
 })();
 </script>
 
@@ -617,7 +658,7 @@ SEC.students={key:'students',filters:{},sources:{students:STU,hist:D.HIST},quick
   emp:{label:'Employment status',get:function(r){return r.emp||'n/a';},order:['Employed','Further study','Seeking','Not reported'],srcs:['hist'],colors:{Employed:1,'Further study':7,Seeking:3,'Not reported':8}},
   sphere:{label:'Employment sphere',get:function(r){return r.sphere||'n/a';},srcs:['hist']}
 }};
-SEC.staff={key:'staff',filters:{},sources:{staff:STAFF,vac:VAC},quick:['type'],dims:{
+SEC.staff={key:'staff',filters:{},sources:{staff:STAFF,vac:VAC},quick:['type'],selects:[{k:'dept',opts:function(){return ALLDEPTS;}},{k:'cat',opts:function(){return RANKS.concat(['Administrative']);}}],dims:{
   type:{label:'Staff type',get:function(r){return r.type;},order:['Academic','Administrative','Admin-Academic'],colors:{Academic:1,Administrative:2,'Admin-Academic':4}},
   dept:{label:'Department',get:function(r){return r.dept;},order:ALLDEPTS},
   rank:{label:'Academic rank',get:function(r){return r.rank;},order:RANKS,srcs:['staff']},
@@ -649,6 +690,14 @@ SEC.it={key:'it',filters:{},sources:{assets:D.IT},quick:['age'],selects:[{k:'dep
   block:{label:'Block',get:function(r){return r.block;},order:['Block A','Block B','Block C','Block D']},
   year:{label:'Year acquired',get:function(r){return String(r.year);},order:D.ITY.map(String)},
   age:{label:'Age',get:function(r){return ageBucket(r.year);},order:['0–2 years','3–5 years','6+ years'],colors:{'0–2 years':4,'3–5 years':2,'6+ years':3}}
+}};
+
+SEC.proj={key:'proj',filters:{},sources:{proj:D.PROJ,fac:FAC},quick:['ptype','pstatus'],selects:[{k:'dept',opts:function(){return DEPTS;}},{k:'rank',opts:function(){return RANKS;}}],dims:{
+  ptype:{label:'Project type',get:function(r){return r.type;},order:D.PTYPES,srcs:['proj'],colors:{'Government grant':1,'International grant':2,'Internal grant':4,'Industry contract':5,'Foundation grant':7}},
+  pstatus:{label:'Status',get:function(r){return r.status;},order:['Active','Completed'],srcs:['proj'],colors:{Active:1,Completed:8}},
+  pyear:{label:'Start year',get:function(r){return String(r.year);},order:D.YEARS.map(String),srcs:['proj']},
+  dept:{label:'Department',get:function(r){return r.dept;},order:DEPTS},
+  rank:{label:'Rank',get:function(r){return r.rank;},order:RANKS}
 }};
 
 function passes(sec,src,r,f,skip){
@@ -768,7 +817,7 @@ function buildChart(sec,c,data,st,canvas){
             base.forEach(function(it){it.text=it.text+'  '+fmt(data.totals[it.index]);it.fontColor=t.ink2;});return base;}},
           onClick:function(e,it){if(clickable){var l=labels[it.index];if(!(l==='Other'&&!dim.order))toggleFilter(sec,c.dim,l);}}},
         tooltip:{callbacks:{label:function(x){return ' '+x.label+': '+fmt(x.parsed)+' ('+pct(x.parsed,data.grand)+')';}}},
-        centerText:{total:data.grand,label:c.unit||'',color:t.ink,sub:t.ink3}}})};
+        centerText:{total:data.grand,label:data.unit||c.unit||'',color:t.ink,sub:t.ink3}}})};
   }else{
     var horiz=kind==='hbar',line=kind==='line',comp=data.stacked&&data.series.length>1,stacked=comp&&!line;
     var vk=horiz?'x':'y',ik=horiz?'y':'x';
@@ -1165,6 +1214,114 @@ function leaveExtra(sec,st,again){
     h('label',{class:'lim'},'Limit, days',inp)];
 }
 
+function intlBuild(sec){
+  var all=recs(sec,'students','country');
+  var rs=all.filter(function(r){return r.country!=='Kazakhstan';});
+  var tot={};rs.forEach(function(r){tot[r.country]=(tot[r.country]||0)+1;});
+  var countries=Object.keys(tot).sort(function(a,b){return tot[b]-tot[a]||a.localeCompare(b);});
+  var labels=countries.filter(function(c){return c!=='Other';}).concat(countries.indexOf('Other')>=0?['Other']:[]);
+  var lv=['UG','Master','PhD'],lc=['c1','c2','c4'];
+  var series=lv.map(function(l,i){return{name:l,color:lc[i],data:labels.map(function(c){return rs.filter(function(r){return r.country===c&&r.level===l;}).length;})};});
+  var totals=labels.map(function(c){return tot[c]||0;});
+  var I=rs.length,A=all.length;
+  var rows=labels.map(function(c,i){return{label:c,cells:[c==='Other'?'Other countries':c,fmt(series[0].data[i]),fmt(series[1].data[i]),fmt(series[2].data[i]),fmt(totals[i]),pct(totals[i],I),pct(totals[i],A)]};});
+  return{labels:labels,totals:totals,grand:I,stacked:true,series:series,
+    table:{head:['Country','UG','Master','PhD','International students','% of international','% of all students'],num:[false,true,true,true,true,true,true],rows:rows,
+      foot:['All international'].concat(series.map(function(s){return fmt(s.data.reduce(function(a,b){return a+b;},0));})).concat([fmt(I),I?'100%':'—',pct(I,A)])}};
+}
+
+function planBuild3(sec,st){
+  var byCat=st.by==='cat';
+  var CATS=RANKS.concat(['Administrative']);
+  var skip=byCat?'cat':'dept';
+  var stf=recs(sec,'staff',skip),vc=recs(sec,'vac',skip);
+  var key=function(r){return byCat?r.cat:r.dept;};
+  var rows=(byCat?CATS:ALLDEPTS).map(function(l){
+    var a=stf.filter(function(r){return key(r)===l;}).length,v=vc.filter(function(r){return key(r)===l;}).length;
+    return{l:l,a:a,v:v,p:a+v};}).filter(function(r){return r.p>0;});
+  var P=rows.reduce(function(a,r){return a+r.p;},0);
+  var s2=recs(sec,'staff'),v2=recs(sec,'vac'),pair={};
+  var add=function(r,f){var k=r.dept+'|'+r.cat;(pair[k]||(pair[k]={dept:r.dept,cat:r.cat,a:0,v:0}))[f]++;};
+  s2.forEach(function(r){add(r,'a');});v2.forEach(function(r){add(r,'v');});
+  var prow=Object.keys(pair).map(function(k){return pair[k];}).sort(function(x,y){
+    var dd=ALLDEPTS.indexOf(x.dept)-ALLDEPTS.indexOf(y.dept),cc=CATS.indexOf(x.cat)-CATS.indexOf(y.cat);
+    return byCat?(cc||dd):(dd||cc);});
+  var A2=s2.length,V2=v2.length;
+  return{dim:byCat?'cat':'dept',labels:rows.map(function(r){return r.l;}),totals:rows.map(function(r){return r.p;}),grand:P,stacked:true,
+    series:[{name:'Actual staff',data:rows.map(function(r){return r.a;}),color:'c1'},{name:'Vacant positions',data:rows.map(function(r){return r.v;}),color:'c3'}],
+    table:{head:['Department / unit','Rank / category','Approved','Actual','Vacant','Fill rate'],num:[false,false,true,true,true,true],
+      rows:prow.map(function(o){return{label:byCat?o.cat:o.dept,cells:[o.dept,o.cat,fmt(o.a+o.v),fmt(o.a),fmt(o.v),pct(o.a,o.a+o.v)]};}),
+      foot:['All','',fmt(A2+V2),fmt(A2),fmt(V2),pct(A2,A2+V2)]}};
+}
+function planExtra(sec,st,again){
+  var mk=function(k,label,all,opts){
+    var cur=sec.filters[k],val=(cur&&cur.size===1)?Array.from(cur)[0]:'';
+    var sel=h('select',{class:'mini','aria-label':label,onchange:function(){delete sec.filters[k];if(sel.value)sec.filters[k]=new Set([sel.value]);renderMain();}},
+      h('option',{value:''},all),
+      (cur&&cur.size>1)?h('option',{value:'__multi',selected:true},'Several selected'):null,
+      opts.map(function(o){return h('option',{value:o,selected:o===val},o);}));
+    return sel;
+  };
+  return [seg([['dept','By department'],['cat','By rank']],st.by,function(v){st.by=v;again();},'Group by'),
+    mk('dept','Department','All departments',ALLDEPTS),mk('cat','Rank / category','All ranks',RANKS.concat(['Administrative']))];
+}
+
+function projBuild(kind){
+  return function(sec,st){
+    var skip=(kind==='dept')?'dept':(kind==='rank')?'rank':(kind==='type')?'ptype':(kind==='year')?'pyear':null;
+    var rs=recs(sec,'proj',skip);
+    var amount=st.metric!=='count';
+    var val=function(r){return amount?r.amount:1;};
+    var key=function(r){return kind==='dept'?r.dept:kind==='rank'?r.rank:kind==='type'?r.type:kind==='year'?String(r.year):r.faculty;};
+    var sumBy={};rs.forEach(function(r){var k=key(r);sumBy[k]=(sumBy[k]||0)+val(r);});
+    var labels=(kind==='dept')?DEPTS.slice():(kind==='rank')?RANKS.slice():(kind==='type')?D.PTYPES.slice():(kind==='year')?D.YEARS.map(String):
+      Object.keys(sumBy).sort(function(a,b){return sumBy[b]-sumBy[a];}).slice(0,15);
+    var tcol={'Government grant':'c1','International grant':'c2','Internal grant':'c4','Industry contract':'c5','Foundation grant':'c7'};
+    var suf=amount?' M KZT':'';
+    var series;
+    if(kind==='type')series=[{name:amount?'Amount':'Projects',color:'c1',suffix:suf,data:labels.map(function(l){return +(sumBy[l]||0).toFixed(1);})}];
+    else if(kind==='faculty'||(st.split==='year'&&(kind==='dept'||kind==='rank')))series=D.YEARS.map(function(y,i){return{name:String(y),color:['c1','c2','c4','c5','c7'][i%5],suffix:suf,data:labels.map(function(l){
+      return +rs.filter(function(r){return key(r)===l&&r.year===y;}).reduce(function(a,r){return a+val(r);},0).toFixed(1);})};});
+    else series=D.PTYPES.map(function(t){return{name:t,color:tcol[t],suffix:suf,data:labels.map(function(l){
+      return +rs.filter(function(r){return key(r)===l&&r.type===t;}).reduce(function(a,r){return a+val(r);},0).toFixed(1);})};})
+      .filter(function(x){return x.data.some(function(v){return v>0;});});
+    var totals=labels.map(function(l,i){return series.reduce(function(a,x){return a+x.data[i];},0);});
+    var grand=totals.reduce(function(a,b){return a+b;},0);
+    var allAmt=rs.reduce(function(a,r){return a+r.amount;},0);
+    var name={dept:'Department',rank:'Rank',type:'Project type',year:'Start year',faculty:'Faculty member'}[kind];
+    var trows=labels.map(function(l){var r2=rs.filter(function(r){return key(r)===l;});var am=r2.reduce(function(a,r){return a+r.amount;},0);
+      return{label:l,cells:[l,fmt(r2.length),am.toFixed(1),pct(am,allAmt)]};});
+    var out={labels:labels,totals:totals,grand:grand,stacked:kind!=='type',series:series,unit:amount?'M KZT':'projects',
+      table:{head:[name,'Projects','Total amount, M KZT','% of total amount'],num:[false,true,true,true],rows:trows,
+        foot:['All projects in selection',fmt(rs.length),allAmt.toFixed(1),rs.length?'100%':'\u2014']}};
+    if(kind==='faculty'||kind==='dept'){
+      var yrs=D.YEARS;
+      var yamt=function(list,y){return list.filter(function(r){return r.year===y;}).reduce(function(a,r){return a+r.amount;},0);};
+      out.table={head:[name,'Projects'].concat(yrs.map(String)).concat(['Total amount, M KZT'].concat(kind==='dept'?['% of total amount']:[])),
+        num:[false,true].concat(yrs.map(function(){return true;})).concat(kind==='dept'?[true,true]:[true]),
+        rows:labels.map(function(l){var r2=rs.filter(function(r){return key(r)===l;});
+          return{label:l,cells:[l,fmt(r2.length)].concat(yrs.map(function(y){var v=yamt(r2,y);return v?v.toFixed(1):'\u2014';})).concat((function(){var am=r2.reduce(function(a,r){return a+r.amount;},0);return kind==='dept'?[am.toFixed(1),pct(am,allAmt)]:[am.toFixed(1)];})())};}),
+        foot:['All projects in selection',fmt(rs.length)].concat(yrs.map(function(y){var v=yamt(rs,y);return v?v.toFixed(1):'\u2014';})).concat(kind==='dept'?[allAmt.toFixed(1),rs.length?'100%':'\u2014']:[allAmt.toFixed(1)])};
+    }
+    return out;
+  };
+}
+function projExtra(sec,st,again){
+  return [seg([['amount','Amount'],['count','Number of projects']],st.metric,function(v){st.metric=v;again();},'Metric')];
+}
+function projExtraSplit(sec,st,again){
+  return [seg([['amount','Amount'],['count','Number of projects']],st.metric,function(v){st.metric=v;again();},'Metric'),
+    seg([['type','By type'],['year','By year']],st.split,function(v){st.split=v;again();},'Split by')];
+}
+function projKpis(sec){
+  var rs=recs(sec,'proj');
+  var sum=function(l){return l.reduce(function(a,r){return a+r.amount;},0);};
+  var act=rs.filter(function(r){return r.status==='Active';}),done=rs.filter(function(r){return r.status==='Completed';});
+  return[kpi('Active projects',fmt(act.length),fmt(Math.round(sum(act)))+' M KZT',{f:['pstatus','Active']}),
+    kpi('Completed projects',fmt(done.length),fmt(Math.round(sum(done)))+' M KZT',{f:['pstatus','Completed']}),
+    kpi('Total funding',fmt(Math.round(sum(rs)))+' M KZT',fmt(rs.length)+' projects')];
+}
+
 /* ---------- card definitions ---------- */
 var CARDS={};
 CARDS.students=[
@@ -1176,6 +1333,7 @@ CARDS.students=[
  {id:'s-cohort',sec:'students',src:'students',cls:'w6',title:'Cohorts',sub:'Students by admission year',dim:'cohort',stack:'status',kinds:['bar','line'],unit:'Students'},
  {id:'s-country',sec:'students',src:'students',cls:'w6',title:'Country of origin',sub:'Where students are from',dim:'country',kinds:['hbar','doughnut'],unit:'Students'},
  {id:'s-city',sec:'students',src:'students',cls:'w6',title:'City of origin',sub:'Top 12 cities, the rest are grouped as Other',dim:'city',kinds:['hbar','doughnut'],unit:'Students'},
+ {id:'s-intl',sec:'students',cls:'w12',title:'International students by country',sub:'Students with citizenship other than Kazakhstan, split by level. The table shows the share of each country among international students and among all students.',dim:'country',kinds:['hbar','bar'],unit:'Students',percentable:true,build:intlBuild},
  {id:'s-dept',sec:'students',src:'students',cls:'w6',title:'Students by department',sub:'Department of the student’s major, split by level',dim:'dept',stack:'level',kinds:['hbar','doughnut'],unit:'Students',percentable:true},
  {id:'s-sf',sec:'students',cls:'w6',title:'Student/faculty ratio',sub:'Active students per teaching FTE. Admin-academic staff count as 0.5 FTE.',dim:'dept',kinds:['bar','hbar'],unit:'Students',build:sfBuild},
  {id:'s-grad',sec:'students',cls:'w6',title:'Graduation rate',sub:'Entrants of past cohorts (2019 to 2024) who graduated. Late means after the standard duration.',dim:'level',kinds:['bar','hbar'],unit:'Entrants',build:gradBuild},
@@ -1187,11 +1345,9 @@ CARDS.students=[
 CARDS.staff=[
  {id:'t-type',sec:'staff',src:'staff',cls:'w4',title:'Staff by type',sub:'Administrative, academic and admin-academic',dim:'type',kinds:['doughnut','bar'],unit:'Staff',multicolor:true},
  {id:'t-dept',sec:'staff',src:'staff',cls:'w8',title:'Headcount by department',sub:'Academic departments and administrative units, split by staff type',dim:'dept',stack:'type',kinds:['hbar'],unit:'Staff',percentable:true},
- {id:'t-vac',sec:'staff',src:'vac',cls:'w6',title:'Vacancies by department',sub:'Open positions, split by staff type',dim:'dept',stack:'type',kinds:['hbar','doughnut'],unit:'Vacancies',hideZero:true},
  {id:'t-rank',sec:'staff',src:'staff',cls:'w6',title:'Faculty by rank',sub:'Academic and admin-academic staff',dim:'rank',stack:'type',kinds:['bar','doughnut'],unit:'Faculty',where:function(r){return !!r.rank;}},
- {id:'t-vstatus',sec:'staff',src:'vac',cls:'w6',title:'Recruitment pipeline',sub:'Where open vacancies stand',dim:'vstatus',stack:'type',kinds:['doughnut','bar'],unit:'Vacancies'},
  {id:'t-load',sec:'staff',cls:'w6',title:'Workload by department',sub:'Average workload as a % of contractual norm (100% = full norm)',dim:'dept',kinds:['hbar','bar'],unit:'Staff',build:loadBuild},
- {id:'t-plan',sec:'staff',cls:'w12',title:'Approved vs actual staff by department and rank',sub:'Approved positions = filled positions plus open vacancies. Switch between rank and department, or narrow to one. Share % shows the fill rate.',dim:'dept',kinds:['hbar','bar'],unit:'Positions',percentable:true,state:{by:'dept',pick:''},build:planBuild2,extra:genderExtra},
+ {id:'t-plan',sec:'staff',cls:'w12',title:'Approved vs actual staff',sub:'Actual staff and vacant positions by department or by rank. Pick a department or rank to narrow the view. The Table tab lists every department and rank.',dim:'dept',kinds:['hbar','bar'],unit:'Positions',state:{by:'dept'},build:planBuild3,extra:planExtra},
  {id:'t-gender',sec:'staff',cls:'w12',title:'Gender by rank and department',sub:'Switch between rank and department, or narrow the view to one department or rank. Share % shows the gender balance.',dim:'cat',kinds:['hbar','bar'],unit:'Staff',percentable:true,state:{by:'cat',pick:''},build:genderBuild,extra:genderExtra}
 ];
 CARDS.pubs=[
@@ -1212,6 +1368,13 @@ CARDS.it=[
  {id:'it-type',sec:'it',src:'assets',cls:'w6',title:'Equipment by type',sub:'Number of devices by equipment type',dim:'type',kinds:['doughnut','hbar'],unit:'Devices',val:qtyVal,multicolor:true},
  {id:'it-year',sec:'it',src:'assets',cls:'w6',title:'Equipment by year of acquisition',sub:'Devices by the year they were acquired, split by type',dim:'year',stack:'type',kinds:['bar','line'],unit:'Devices',val:qtyVal,percentable:true},
  {id:'it-dept',sec:'it',src:'assets',cls:'w12',title:'Equipment by department',sub:'Devices in each department or unit, split by type',dim:'dept',stack:'type',kinds:['hbar'],unit:'Devices',val:qtyVal,percentable:true,hideZero:true}
+];
+CARDS.proj=[
+ {id:'pj-type',sec:'proj',cls:'w4',title:'Projects by type',sub:'Government, international, internal, industry and foundation funding',dim:'ptype',kinds:['doughnut','hbar'],unit:'',multicolor:true,state:{metric:'amount'},build:projBuild('type'),extra:projExtra},
+ {id:'pj-dept',sec:'proj',cls:'w8',title:'Projects by department',sub:'Split by project type or by start year. The table shows the amount for each year.',dim:'dept',kinds:['hbar','bar'],unit:'',state:{metric:'amount',split:'type'},build:projBuild('dept'),extra:projExtraSplit},
+ {id:'pj-year',sec:'proj',cls:'w6',title:'Projects by year',sub:'Projects by the year they started, split by project type',dim:'pyear',kinds:['bar','line'],unit:'',state:{metric:'amount'},build:projBuild('year'),extra:projExtra},
+ {id:'pj-rank',sec:'proj',cls:'w6',title:'Projects by rank',sub:'Split by project type',dim:'rank',kinds:['bar','hbar'],unit:'',state:{metric:'amount'},build:projBuild('rank'),extra:projExtra},
+ {id:'pj-fac',sec:'proj',cls:'w12',title:'Projects by faculty member',sub:'Top 15 principal investigators. Amount by the year the project started; the table shows each year.',kinds:['hbar','bar'],unit:'',state:{metric:'amount'},build:projBuild('faculty'),extra:projExtra}
 ];
 CARDS.overview=[
  {id:'o-level',sec:'students',src:'students',cls:'w6',title:'Students by level',sub:'Split by status',dim:'level',stack:'status',kinds:['bar','doughnut'],unit:'Students',ignoreFilters:true,link:'students',linkLabel:'Students'},
@@ -1235,13 +1398,14 @@ function studentKpis(sec,all){
   var wm=rs.filter(function(r){return r.gender==='Female';}).length;
   var intl=rs.filter(function(r){return r.country!=='Kazakhstan';}).length;
   var gr=rs.filter(function(r){return r.funding!=='Self-paid';}).length;
+  var nc={};rs.forEach(function(r){if(r.country!=='Kazakhstan')nc[r.country]=1;});
   return[
    kpi('Total students',fmt(tot),all?'Enrolled in AY '+D.AY+'/'+String(D.AY+1).slice(2):'of '+fmt(STU.length)+' overall'),
    kpi('Active',fmt(act),pct(act,tot)+' of selection',{f:['status','Active']}),
    kpi('On leave of absence',fmt(loa),pct(loa,tot)+' of selection',{f:['status','LOA']}),
    kpi('Student/faculty ratio',sf.toFixed(1)+' : 1','Target '+TARGET+' : 1'+((!all&&sec.filters.major)?', faculty of the department':''),{tone:sf>TARGET?'warn':'ok'}),
    kpi('Funded by grants',pct(gr,tot,0),fmt(gr)+' students, not self-paid'),
-   kpi('International',pct(intl,tot,0),'Citizens of other countries')
+   kpi('International students',pct(intl,tot,0),fmt(intl)+' students from '+Object.keys(nc).length+' countries')
   ].concat(all?[retAvgKpi()]:histKpis(sec));
 }
 function retAvgKpi(){
@@ -1380,74 +1544,138 @@ function cardsGrid(sec,list){
   list.forEach(function(c){var host=h('section',{class:'card '+(c.cls||'')});g.append(host);renderCard(SEC[c.sec]||sec,c,host);});
   return g;
 }
+function tabBar(st,tabs){
+  return h('div',{class:'tabs',role:'tablist'},tabs.map(function(t){
+    return h('button',{class:'tab',type:'button',role:'tab','aria-selected':String(st.tab===t[0]),onclick:function(){st.tab=t[0];renderMain();}},t[1]);}));
+}
+function attentionItems(){
+  var lo=STAFF.filter(function(r){return r.leaveBal>LEAVE_LIMIT;}).length;
+  var oldC=STAFF.filter(function(s){return s.devices.some(function(d){return (d.type==='Laptop'||d.type==='Desktop computer')&&D.AY-d.year>5;});}).length;
+  var over=STAFF.filter(function(r){return r.type!=='Administrative'&&r.load>120;}).length;
+  var loa=STU.filter(function(r){return r.status==='LOA';}).length;
+  var act=STU.filter(function(r){return r.status==='Active';});
+  var above=DEPTS.filter(function(d){var n=act.filter(function(r){return r.dept===d;}).length;return FTE[d]&&n/FTE[d]>TARGET;});
+  var pos=STAFF.length+VAC.length;
+  return[
+   {n:lo,t:'Leave above limit',d:'Employees with more than '+LEAVE_LIMIT+' unused leave days',warn:lo>0,
+    go:function(){ui('staff-tab',{tab:'staffing'}).tab='leave';ui('leave-tbl',{dept:'',over:false}).over=true;go('staff');}},
+   {n:oldC,t:'Computers older than 5 years',d:'Employees whose laptop or desktop is due for replacement',warn:oldC>0,
+    go:function(){ui('infra-tab',{tab:'space'}).tab='it';ui('it-emp',{f:''}).f='old';go('infrastructure');}},
+   {n:VAC.length,t:'Open vacancies',d:'Fill rate '+pct(STAFF.length,pos,0)+' of approved positions',warn:VAC.length>0,
+    go:function(){ui('staff-tab',{tab:'staffing'}).tab='staffing';go('staff');}},
+   {n:over,t:'Faculty above 120% workload',d:'Teaching hours more than 20% over the norm',warn:over>0,
+    go:function(){ui('staff-tab',{tab:'staffing'}).tab='faculty';SEC.staff.filters.lb=new Set(['>120%']);go('staff');}},
+   {n:above.length,t:'Departments above student/faculty target',d:above.length?above.join(', '):'All departments within '+TARGET+' : 1',warn:above.length>0,
+    go:function(){ui('students-tab',{tab:'enrol'}).tab='enrol';go('students');}},
+   {n:loa,t:'Students on leave of absence',d:pct(loa,STU.length)+' of all students',warn:false,
+    go:function(){ui('students-tab',{tab:'enrol'}).tab='enrol';SEC.students.filters.status=new Set(['LOA']);go('students');}}
+  ];
+}
+function attentionGrid(){
+  return h('div',{class:'att-grid'},attentionItems().map(function(it){
+    return h('button',{type:'button',class:'att'+(it.warn?' warn':''),onclick:it.go},h('span',{class:'n'},fmt(it.n)),h('span',{class:'t'},it.t),h('span',{class:'d'},it.d));}));
+}
 function viewOverview(m){
-  m.append(pageHead('Overview','A one-page summary for school leadership. Open a section for filters, charts and detailed tables.'));
-  m.append(h('h2',{class:'ov-h'},'Students'));
-  m.append(kpiStrip(null,studentKpis(SEC.students,true)));
-  m.append(h('h2',{class:'ov-h'},'Staff'));
-  m.append(kpiStrip(null,staffKpis(SEC.staff,true)));
-  m.append(h('h2',{class:'ov-h'},'Publications'));
-  m.append(kpiStrip(null,pubKpis(SEC.pubs,true)));
+  m.append(pageHead('Overview','Key figures for school leadership and the items that need attention. Click an item to open the matching page, already filtered.'));
+  var S=studentKpis(SEC.students,true),T=staffKpis(SEC.staff,true),P=pubKpis(SEC.pubs,true);
+  var SP=spaceKpis(Object.assign({},SEC.space,{filters:{}})),IK=itKpis(Object.assign({},SEC.it,{filters:{}}));
+  m.append(kpiStrip(null,[S[0],S[2],S[3],S[6],T[0],T[4],P[3],SP[0],IK[0]]));
+  m.append(h('h2',{class:'ov-h'},'Needs attention'));
+  m.append(attentionGrid());
+  m.append(h('h2',{class:'ov-h'},'Summary'));
   m.append(cardsGrid(SEC.students,CARDS.overview));
 }
 function viewStudents(m){
-  var sec=SEC.students;
-  m.append(pageHead('Students','Enrolment, status, funding, origin and student/faculty ratio. Click any bar, slice, table row or KPI to filter the whole page; click again to remove the filter.',sec));
+  var sec=SEC.students,st=ui('students-tab',{tab:'enrol'});
+  m.append(pageHead('Students','Enrolment, status, funding and origin, and the outcomes of graduates. Click any bar, slice, table row or KPI to filter the whole page; click again to remove the filter.',sec));
+  m.append(tabBar(st,[['enrol','Enrolment'],['outcomes','Graduation and employment']]));
   m.append(filterBar(sec));
-  m.append(kpiStrip(sec,studentKpis(sec)));
-  var g=cardsGrid(sec,CARDS.students);
-  m.append(g);
+  var K=studentKpis(sec);
+  m.append(kpiStrip(sec,st.tab==='outcomes'?K.slice(6):K.slice(0,6)));
+  var ids={enrol:['s-status','s-level','s-major','s-course','s-funding','s-cohort','s-country','s-city','s-intl','s-dept','s-sf'],
+           outcomes:['s-grad','s-ret','s-emp','s-sphere','s-outcomes']};
+  m.append(cardsGrid(sec,CARDS.students.filter(function(c){return ids[st.tab].indexOf(c.id)>=0;})));
 }
 function viewStaff(m){
-  var sec=SEC.staff;
-  m.append(pageHead('Staff','Headcount by type and department, vacancies and workload. Click any bar, slice, table row or KPI to filter.',sec));
+  var sec=SEC.staff,st=ui('staff-tab',{tab:'staffing'});
+  m.append(pageHead('Staff','Headcount and vacancies, faculty workload and gender balance, and leave balances. Click any bar, slice, table row or KPI to filter.',sec));
+  m.append(tabBar(st,[['staffing','Headcount and vacancies'],['faculty','Faculty, workload and gender'],['leave','Leave']]));
+  if(!sec._sel)sec._sel=sec.selects;
+  sec.selects=(st.tab==='staffing')?[]:sec._sel;
   m.append(filterBar(sec));
-  m.append(kpiStrip(sec,staffKpis(sec)));
-  var g=cardsGrid(sec,CARDS.staff);
-  var wrows=recs(sec,'staff').filter(function(r){return r.type!=='Administrative';}).map(function(r){
-    var secs=SCHED.filter(function(x){return x.fid===r.id;}),codes={};
-    secs.forEach(function(x){codes[x.code]=1;});
-    return{id:r.id,name:r.name,dept:r.dept,rank:r.rank,sections:secs.length,courses:Object.keys(codes).length,hours:r.hours,norm:r.norm*r.fte,load:r.load,
-      students:secs.reduce(function(a,x){return a+x.students;},0)};
-  });
-  g.append(tableCard('Teaching workload by faculty member','Based on the Fall 2026 timetable: weekly contact hours against the norm for each rank and FTE. Click a name to open the timetable. Follows the filters above.',dataTable({id:'dt-load',pageSize:15,placeholder:'Search faculty, department or rank…',sort:{key:'load',dir:'desc'},rows:wrows,
-    onRow:function(r){timetableModal(r.id);},
-    cols:[{key:'name',label:'Faculty member'},{key:'dept',label:'Department'},{key:'rank',label:'Rank'},{key:'sections',label:'Sections',num:true},{key:'courses',label:'Courses',num:true},
-      {key:'hours',label:'Contact hours / week',num:true},{key:'norm',label:'Norm, hours / week',num:true},
-      {key:'load',label:'Workload',num:true,fmt:function(v){return h('span',{class:'tag '+(v>110?'bad':v<80?'mid':'good')},v+'%');}},
-      {key:'students',label:'Students taught',num:true}]})));
-  var CATS=RANKS.concat(['Administrative']),cross={};
-  function slot(d,c){var k=d+'|'+c;return cross[k]||(cross[k]={dept:d,cat:c,a:0,v:0,f:0,mm:0});}
-  recs(sec,'staff').forEach(function(r){var o=slot(r.dept,r.cat);o.a++;if(r.gender==='Female')o.f++;else o.mm++;});
-  recs(sec,'vac').forEach(function(r){slot(r.dept,r.cat).v++;});
-  var crows=Object.keys(cross).map(function(k){var o=cross[k];
-    return{dept:o.dept,cat:o.cat,approved:o.a+o.v,actual:o.a,vacant:o.v,fill:(o.a+o.v)?Math.round(o.a/(o.a+o.v)*100):0,women:o.f,men:o.mm,wpct:o.a?Math.round(o.f/o.a*100):0};})
-    .sort(function(a,b){return (ALLDEPTS.indexOf(a.dept)-ALLDEPTS.indexOf(b.dept))||(CATS.indexOf(a.cat)-CATS.indexOf(b.cat));});
-  g.append(tableCard('Staffing and gender by department and rank','Approved positions, actual staff, vacancies and the gender split for each department and rank. Follows the filters above.',dataTable({id:'dt-cross',pageSize:15,placeholder:'Search department or rank…',rows:crows,
-    cols:[{key:'dept',label:'Department / unit'},{key:'cat',label:'Rank / category'},{key:'approved',label:'Approved',num:true},{key:'actual',label:'Actual',num:true},{key:'vacant',label:'Vacant',num:true},
-      {key:'fill',label:'Fill rate',num:true,fmt:function(v){return v+'%';}},{key:'women',label:'Women',num:true},{key:'men',label:'Men',num:true},
-      {key:'wpct',label:'Women %',num:true,fmt:function(v,r){return r.actual?v+'%':'—';}}]})));
-  var ls=ui('leave-tbl',{dept:'',over:false});
-  var allL=recs(sec,'staff').filter(function(r){return !ls.dept||r.dept===ls.dept;});
-  var inpL=h('input',{type:'number',min:'1',value:String(LEAVE_LIMIT),class:'mini','aria-label':'Leave limit in days',style:'width:74px',
-    onchange:function(){var v=parseInt(inpL.value,10);if(v>0){LEAVE_LIMIT=v;renderMain();}else inpL.value=String(LEAVE_LIMIT);}});
-  var selL=h('select',{class:'mini','aria-label':'Department',onchange:function(){ls.dept=selL.value;renderMain();}},
-    h('option',{value:''},'All departments'),ALLDEPTS.map(function(o){return h('option',{value:o,selected:o===ls.dept},o);}));
-  var leaveBar=h('div',{class:'filters'},h('div',{class:'fgroup'},h('span',null,'Department'),selL),h('label',{class:'lim'},'Limit, days',inpL),
-    h('button',{class:'chip',type:'button','aria-pressed':String(ls.over),onclick:function(){ls.over=!ls.over;renderMain();}},'Above limit only'));
-  var lt=allL.reduce(function(a,r){return a+r.leaveBal;},0),lov=allL.filter(function(r){return r.leaveBal>LEAVE_LIMIT;}).length;
-  var leaveSummary=kpiStrip(null,[kpi('Employees',fmt(allL.length),ls.dept||'All departments'),kpi('Total accrued days',fmt(lt),'Unused leave days'),
-    kpi('Average per employee',allL.length?(lt/allL.length).toFixed(1):'—','Days per person'),kpi('Above limit',fmt(lov),'More than '+LEAVE_LIMIT+' days',{tone:lov?'warn':'ok'})]);
-  var lrows=allL.filter(function(r){return !ls.over||r.leaveBal>LEAVE_LIMIT;}).map(function(r){return{id:r.id,name:r.name,dept:r.dept,type:r.type,position:r.position,bal:r.leaveBal,status:r.leaveBal>LEAVE_LIMIT?'Needs attention':'OK'};});
-  g.append(tableCard('Accrued leave days by employee','Unused leave days per employee. Search by name, pick a department and set the limit: employees above it are marked as needing attention. Contains personal data, share with HR and leadership only.',h('div',null,leaveBar,leaveSummary,dataTable({id:'dt-leave',pageSize:15,placeholder:'Search employee, department or position…',sort:{key:'bal',dir:'desc'},rows:lrows,
-    cols:[{key:'name',label:'Employee'},{key:'dept',label:'Department / unit'},{key:'type',label:'Staff type'},{key:'position',label:'Position / rank'},
-      {key:'bal',label:'Accrued days',num:true},
-      {key:'status',label:'Status',fmt:function(v){return h('span',{class:'tag '+(v==='OK'?'good':'bad')},v);}}]}))));
+  var K=staffKpis(sec);
+  var ids={staffing:['t-type','t-dept','t-plan'],faculty:['t-rank','t-load','t-gender'],leave:[]};
+  if(st.tab==='staffing')m.append(kpiStrip(sec,K.slice(0,5)));
+  if(st.tab==='faculty')m.append(kpiStrip(sec,K.slice(5,7)));
+  var g=cardsGrid(sec,CARDS.staff.filter(function(c){return ids[st.tab].indexOf(c.id)>=0;}));
+  if(st.tab==='faculty'){
+    var wrows=recs(sec,'staff').filter(function(r){return r.type!=='Administrative';}).map(function(r){
+      var secs=SCHED.filter(function(x){return x.fid===r.id;}),codes={};
+      secs.forEach(function(x){codes[x.code]=1;});
+      return{id:r.id,name:r.name,dept:r.dept,rank:r.rank,sections:secs.length,courses:Object.keys(codes).length,hours:r.hours,norm:r.norm*r.fte,load:r.load,
+        students:secs.reduce(function(a,x){return a+x.students;},0)};
+    });
+    g.append(tableCard('Teaching workload by faculty member','Based on the Fall 2026 timetable: weekly contact hours against the norm for each rank and FTE. Click a name to open the timetable. Follows the filters above.',dataTable({id:'dt-load',pageSize:15,placeholder:'Search faculty, department or rank\u2026',sort:{key:'load',dir:'desc'},rows:wrows,
+      onRow:function(r){timetableModal(r.id);},
+      cols:[{key:'name',label:'Faculty member'},{key:'dept',label:'Department'},{key:'rank',label:'Rank'},{key:'sections',label:'Sections',num:true},{key:'courses',label:'Courses',num:true},
+        {key:'hours',label:'Contact hours / week',num:true},{key:'norm',label:'Norm, hours / week',num:true},
+        {key:'load',label:'Workload',num:true,fmt:function(v){return h('span',{class:'tag '+(v>110?'bad':v<80?'mid':'good')},v+'%');}},
+        {key:'students',label:'Students taught',num:true}]})));
+  }
+  if(st.tab==='staffing'){
+    var gstaff=recs(sec,'staff'),grows=[],gtypes=['Academic','Admin-Academic','Administrative'];
+    var gmk=function(cat,tp,r){var f=r.filter(function(x){return x.gender==='Female';}).length;return{cat:cat,type:tp,total:r.length,women:f,men:r.length-f,wpct:r.length?Math.round(f/r.length*100):0};};
+    RANKS.concat(['Administrative']).forEach(function(cat){
+      gtypes.forEach(function(tp){
+        var r=gstaff.filter(function(x){return x.cat===cat&&x.type===tp;});
+        if(r.length)grows.push(gmk(cat,tp,r));
+      });
+    });
+    gtypes.forEach(function(tp){var r=gstaff.filter(function(x){return x.type===tp;});if(r.length)grows.push(gmk('All ranks',tp,r));});
+    grows.push(gmk('All ranks','All staff',gstaff));
+    g.append(tableCard('Gender by staff type and rank','Women and men in each rank, split by staff type, with totals for each staff type at the end. Follows the filters above.',dataTable({id:'dt-gender',pageSize:20,placeholder:'Search rank or staff type\u2026',rows:grows,
+      cols:[{key:'cat',label:'Rank / category'},{key:'type',label:'Staff type'},{key:'total',label:'Total',num:true},{key:'women',label:'Women',num:true},{key:'men',label:'Men',num:true},
+        {key:'wpct',label:'Women %',num:true,fmt:function(v,r){return r.total?v+'%':'\u2014';}}]})));
+  }
+  if(st.tab==='leave'){
+    var ls=ui('leave-tbl',{dept:'',over:false});
+    var allL=recs(sec,'staff').filter(function(r){return !ls.dept||r.dept===ls.dept;});
+    var inpL=h('input',{type:'number',min:'1',value:String(LEAVE_LIMIT),class:'mini','aria-label':'Leave limit in days',style:'width:74px',
+      onchange:function(){var v=parseInt(inpL.value,10);if(v>0){LEAVE_LIMIT=v;renderMain();}else inpL.value=String(LEAVE_LIMIT);}});
+    var selL=h('select',{class:'mini','aria-label':'Department',onchange:function(){ls.dept=selL.value;renderMain();}},
+      h('option',{value:''},'All departments'),ALLDEPTS.map(function(o){return h('option',{value:o,selected:o===ls.dept},o);}));
+    var leaveBar=h('div',{class:'filters'},h('div',{class:'fgroup'},h('span',null,'Department'),selL),h('label',{class:'lim'},'Limit, days',inpL),
+      h('button',{class:'chip',type:'button','aria-pressed':String(ls.over),onclick:function(){ls.over=!ls.over;renderMain();}},'Above limit only'));
+    var lt=allL.reduce(function(a,r){return a+r.leaveBal;},0),lov=allL.filter(function(r){return r.leaveBal>LEAVE_LIMIT;}).length;
+    var leaveSummary=kpiStrip(null,[kpi('Employees',fmt(allL.length),ls.dept||'All departments'),kpi('Total accrued days',fmt(lt),'Unused leave days'),
+      kpi('Average per employee',allL.length?(lt/allL.length).toFixed(1):'\u2014','Days per person'),kpi('Above limit',fmt(lov),'More than '+LEAVE_LIMIT+' days',{tone:lov?'warn':'ok'})]);
+    var lrows=allL.filter(function(r){return !ls.over||r.leaveBal>LEAVE_LIMIT;}).map(function(r){return{id:r.id,name:r.name,dept:r.dept,type:r.type,position:r.position,bal:r.leaveBal,status:r.leaveBal>LEAVE_LIMIT?'Needs attention':'OK'};});
+    g.append(tableCard('Accrued leave days by employee','Unused leave days per employee. Search by name, pick a department and set the limit: employees above it are marked as needing attention. Contains personal data, share with HR and leadership only.',h('div',null,leaveBar,leaveSummary,dataTable({id:'dt-leave',pageSize:15,placeholder:'Search employee, department or position\u2026',sort:{key:'bal',dir:'desc'},rows:lrows,
+      cols:[{key:'name',label:'Employee'},{key:'dept',label:'Department / unit'},{key:'type',label:'Staff type'},{key:'position',label:'Position / rank'},
+        {key:'bal',label:'Accrued days',num:true},
+        {key:'status',label:'Status',fmt:function(v){return h('span',{class:'tag '+(v==='OK'?'good':'bad')},v);}}]}))));
+  }
   m.append(g);
 }
-function viewPubs(m){
+function viewProjects(m){
+  var sec=SEC.proj;
+  m.append(pageHead('Research projects','Funded research projects by department, rank, faculty member and project type. Click any bar, slice, table row or KPI to filter. Amounts are in million KZT.',sec));
+  m.append(tabBar(ui('pubs-tab',{tab:'pubs'}),[['pubs','Publications'],['proj','Projects']]));
+  m.append(filterBar(sec));
+  m.append(kpiStrip(sec,projKpis(sec)));
+  var g=cardsGrid(sec,CARDS.proj);
+  var rows=recs(sec,'proj').map(function(r){return{id:r.id,title:r.title,faculty:r.faculty,dept:r.dept,rank:r.rank,type:r.type,amount:r.amount,year:r.year,end:r.end,status:r.status};});
+  g.append(tableCard('Project list','Every project with its principal investigator, department, rank, type and amount in million KZT. Search by title or name; columns sort when clicked.',dataTable({id:'dt-proj',pageSize:12,placeholder:'Search project, faculty member or department\u2026',sort:{key:'amount',dir:'desc'},rows:rows,
+    cols:[{key:'title',label:'Project title',wrap:true},{key:'faculty',label:'Faculty member (PI)'},{key:'dept',label:'Department'},{key:'rank',label:'Rank'},{key:'type',label:'Project type'},
+      {key:'amount',label:'Amount, M KZT',num:true,fmt:function(v){return v.toFixed(1);}},{key:'year',label:'Start year',num:true},{key:'end',label:'End year',num:true,fmt:function(v,r){return r.status==='Active'?v+' (planned)':v;}},
+      {key:'status',label:'Status',fmt:function(v){return h('span',{class:'tag '+(v==='Active'?'good':'')},v);}}]})));
+  m.append(g);
+}
+function viewPubs(m){if(ui('pubs-tab',{tab:'pubs'}).tab==='proj')viewProjects(m);else viewPubsList(m);}
+function viewPubsList(m){
   var sec=SEC.pubs;
   m.append(pageHead('Publications','Output by faculty member and department, with journal quartile (Q1 to Q4). Click any bar, slice, table row or KPI to filter.',sec));
+  m.append(tabBar(ui('pubs-tab',{tab:'pubs'}),[['pubs','Publications'],['proj','Projects']]));
   m.append(filterBar(sec));
   m.append(kpiStrip(sec,pubKpis(sec)));
   var g=cardsGrid(sec,CARDS.pubs);
@@ -1491,9 +1719,7 @@ function viewInfra(m){
   var st=ui('infra-tab',{tab:'space'});
   var sec=st.tab==='it'?SEC.it:SEC.space;
   m.append(pageHead('Infrastructure','Space allocation by block, type, department and staff category, and the IT equipment inventory by type, year and department. Click any bar, slice, table row or KPI to filter.',sec));
-  m.append(h('div',{class:'filters'},h('div',{class:'fgroup',role:'group','aria-label':'Infrastructure section'},
-    [['space','Space allocation'],['it','IT infrastructure']].map(function(t){
-      return h('button',{class:'chip',type:'button','aria-pressed':String(st.tab===t[0]),onclick:function(){st.tab=t[0];renderMain();}},t[1]);}))));
+  m.append(tabBar(st,[['space','Space allocation'],['it','IT infrastructure']]));
   m.append(filterBar(sec));
   if(st.tab==='it'){
     m.append(kpiStrip(sec,itKpis(sec)));
